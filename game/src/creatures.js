@@ -2,7 +2,7 @@
 // spawn at the treeline after dusk, hunt the survivor, shy away from
 // campfire light, chew through wooden walls, and leave at dawn.
 
-import { CAMPFIRE, WOLF, WORLD } from './config.js';
+import { WOLF, WORLD } from './config.js';
 import { randomRange } from './random.js';
 
 export const EVENT_BITE = 1;
@@ -95,14 +95,20 @@ export function createCreatures(random) {
       let moveX = dx / distance;
       let moveY = dy / distance;
 
-      // Firelight pushes wolves back out of the warm circle.
+      // Firelight pushes wolves back out of the warm circle. The fear
+      // radius is tighter than the visible light, and the push grows
+      // quadratically toward the fire: a wolf at the edge of the light
+      // still prowls, but one that steps well inside is turned around
+      // outright, so the pack visibly circles the fire instead of
+      // drifting through it.
       for (const s of structures) {
         if (s.kind !== 'campfire') continue;
         const fx = wolf.x - s.x;
         const fy = wolf.y - s.y;
         const fd = Math.hypot(fx, fy);
-        if (fd < CAMPFIRE.lightRadius && fd > 0.001) {
-          const push = (1 - fd / CAMPFIRE.lightRadius) * 2.4;
+        if (fd < WOLF.fireFearRadius && fd > 0.001) {
+          const closeness = 1 - fd / WOLF.fireFearRadius;
+          const push = closeness * closeness * 4.2 + closeness * 1.2;
           moveX += (fx / fd) * push;
           moveY += (fy / fd) * push;
         }
